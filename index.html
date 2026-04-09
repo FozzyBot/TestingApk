@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Reviactyl Mobile + Snake</title>
+    
+    <link rel="manifest" href="data:application/json;base64,ewogICJzaG9ydF9uYW1lIjogIlJldmlhY3R5bCIsCiAgIm5hbWUiIjogIlJldmlhY3R5bCBNb2JpbGUiLAogICJpY29ucyI6IFsKICAgIHsKICAgICAgInNyYyI6ICJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vcHRlcm9kYWN0eWwvYnJhbmQtYXNzZXRzL21hc3Rlci9sb2dvX3RyYW5zcGFyZW50LnBuZyIsCiAgICAgICJ0eXBlIjogImltYWdlL3BuZyIsCiAgICAgICJzaXplcyI6ICI1MTJ4NTEyIiwKICAgICAgInB1cnBvc2UiOiAiYW55IG1hc2thYmxlIgogICAgfQogIF0sCiAgInN0YXJ0X3VybCI6ICIuL2luZGV4Lmh0bWwiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMwZDExMTciLAogICJkaXNwbGF5IjogInN0YW5kYWxvbmUiLAogICJ0aGVtZV9jb2xvciI6ICIjMGQxMTE3Igp9">
+    <meta name="theme-color" content="#0d1117">
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0;
+            background-color: #0d1117;
+            color: #e6edf3;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        /* --- TAMPILAN LOGIN --- */
+        #login-screen {
+            text-align: center; width: 100%; max-width: 350px; padding: 20px;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .logo { width: 90px; margin-bottom: 20px; filter: drop-shadow(0 0 8px rgba(58, 134, 255, 0.4)); }
+        
+        h2 { font-size: 22px; margin-bottom: 5px; }
+        p.subtitle { color: #8b949e; font-size: 14px; margin-bottom: 25px; }
+
+        .input-box {
+            width: 100%; padding: 14px; margin-bottom: 12px;
+            background: #161b22; border: 1px solid #30363d;
+            color: white; border-radius: 10px; font-size: 16px;
+        }
+        
+        .btn-signin {
+            width: 100%; padding: 14px; background: #238636; border: none;
+            color: white; font-weight: bold; border-radius: 10px;
+            font-size: 16px; cursor: pointer; transition: 0.2s;
+        }
+        .btn-signin:active { transform: scale(0.96); background: #2ea043; }
+
+        /* --- TAMPILAN GAME SNAKE --- */
+        #game-screen { display: none; text-align: center; width: 100%; }
+        
+        .score-board {
+            font-size: 24px; margin-bottom: 10px; color: #58a6ff;
+            font-weight: bold; text-shadow: 0 0 10px rgba(88,166,255,0.3);
+        }
+
+        canvas {
+            background: #010409; border: 3px solid #30363d;
+            display: block; margin: 0 auto; border-radius: 12px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Kontrol Khusus HP */
+        .controls {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 12px; margin-top: 25px; width: 220px; margin-left: auto; margin-right: auto;
+        }
+        .ctrl-btn {
+            background: #21262d; border: 1px solid #30363d; color: white;
+            padding: 18px; border-radius: 12px; font-size: 20px; font-weight: bold;
+        }
+        .ctrl-btn:active { background: #30363d; }
+        .up { grid-column: 2; }
+        .left { grid-column: 1; }
+        .down { grid-column: 2; }
+        .right { grid-column: 3; }
+
+        .footer { margin-top: 30px; font-size: 11px; color: #484f58; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <img src="https://raw.githubusercontent.com/pterodactyl/brand-assets/master/logo_transparent.png" class="logo">
+        <h2>Reviactyl Mobile</h2>
+        <p class="subtitle">Silahkan login untuk bermain</p>
+        
+        <input type="text" class="input-box" placeholder="Username" id="user">
+        <input type="password" class="input-box" placeholder="Password">
+        
+        <button class="btn-signin" onclick="entryApp()">SIGN IN</button>
+        
+        <div class="footer">Powered by <b>Tuan Gigs</b> © 2026</div>
+    </div>
+
+    <div id="game-screen">
+        <div class="score-board">Score: <span id="scoreVal">0</span></div>
+        <canvas id="snakeGame" width="300" height="300"></canvas>
+        
+        <div class="controls">
+            <button class="ctrl-btn up" onclick="changeDir('UP')">▲</button>
+            <button class="ctrl-btn left" onclick="changeDir('LEFT')">◀</button>
+            <button class="ctrl-btn down" onclick="changeDir('DOWN')">▼</button>
+            <button class="ctrl-btn right" onclick="changeDir('RIGHT')">▶</button>
+        </div>
+    </div>
+
+    <script>
+        // FUNGSI PINDAH LAYAR
+        function entryApp() {
+            const user = document.getElementById('user').value;
+            if(!user) { alert("Isi username dulu bos!"); return; }
+            
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+            initGame();
+        }
+
+        // LOGIKA GAME SNAKE
+        const canvas = document.getElementById("snakeGame");
+        const ctx = canvas.getContext("2d");
+        const box = 20; 
+        let snake, food, d, score, gameLoop;
+
+        function initGame() {
+            snake = [{ x: 8 * box, y: 10 * box }];
+            generateFood();
+            score = 0;
+            d = "RIGHT"; 
+            document.getElementById('scoreVal').innerText = score;
+            if(gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(draw, 140); // Kecepatan game
+        }
+
+        function generateFood() {
+            food = {
+                x: Math.floor(Math.random() * 14 + 1) * box,
+                y: Math.floor(Math.random() * 14 + 1) * box
+            };
+        }
+
+        function changeDir(dir) {
+            if(dir == "LEFT" && d != "RIGHT") d = "LEFT";
+            else if(dir == "UP" && d != "DOWN") d = "UP";
+            else if(dir == "RIGHT" && d != "LEFT") d = "RIGHT";
+            else if(dir == "DOWN" && d != "UP") d = "DOWN";
+        }
+
+        function draw() {
+            // Background
+            ctx.fillStyle = "#010409";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Gambar Ular
+            for(let i = 0; i < snake.length; i++) {
+                ctx.fillStyle = (i == 0) ? "#238636" : "#2ea043";
+                ctx.beginPath();
+                ctx.roundRect(snake[i].x, snake[i].y, box-2, box-2, 4);
+                ctx.fill();
+            }
+
+            // Gambar Makanan
+            ctx.fillStyle = "#f85149";
+            ctx.beginPath();
+            ctx.arc(food.x + box/2, food.y + box/2, box/2 - 2, 0, Math.PI*2);
+            ctx.fill();
+
+            // Posisi Kepala
+            let snakeX = snake[0].x;
+            let snakeY = snake[0].y;
+
+            if( d == "LEFT") snakeX -= box;
+            if( d == "UP") snakeY -= box;
+            if( d == "RIGHT") snakeX += box;
+            if( d == "DOWN") snakeY += box;
+
+            // Cek Makan
+            if(snakeX == food.x && snakeY == food.y) {
+                score++;
+                document.getElementById('scoreVal').innerText = score;
+                generateFood();
+            } else {
+                snake.pop();
+            }
+
+            let newHead = { x: snakeX, y: snakeY };
+
+            // Game Over Logic
+            if(snakeX < 0 || snakeX >= canvas.width || snakeY < 0 || snakeY >= canvas.height || collision(newHead, snake)) {
+                clearInterval(gameLoop);
+                alert("GAME OVER!\nSkor Akhir: " + score);
+                location.reload(); 
+            }
+
+            snake.unshift(newHead);
+        }
+
+        function collision(head, array) {
+            for(let i = 0; i < array.length; i++) {
+                if(head.x == array[i].x && head.y == array[i].y) return true;
+            }
+            return false;
+        }
+
+        // Registrasi Service Worker agar bisa diinstall
+        if ('serviceWorker' in navigator) {
+            const swCode = `self.addEventListener('fetch', function(e) { e.respondWith(fetch(e.request)); });`;
+            const blob = new Blob([swCode], {type: 'text/javascript'});
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl);
+        }
+    </script>
+</body>
+</html>
